@@ -1,0 +1,27 @@
+{
+  "version": "0.2.41",
+  "published": "2026-12-06",
+  "notes": "新增奶牛猫、布偶猫、豹猫与狸花猫（共 8 只）；支持给猫改名；修复 macOS 12.0-12.2.1 启动卡住、Windows 右键菜单被覆盖",
+  "assets": {
+    "macos-arm64": {
+      "file": "Clack-Clack-0.2.41-macOS-arm64.dmg",
+      "sha256": "a5b0c013af98cd526744be6d51cdb6951f531192da3982391782084e0db53919",
+      "size": 3503641
+    },
+    "macos-intel": {
+      "file": "Clack-Clack-0.2.41-macOS-intel.dmg",
+      "sha256": "f0516bcfaa75462405ad8628a7129fc4b9b455344918851a534ad93d95800ec2",
+      "size": 3805915
+    },
+    "windows-x64": {
+      "file": "Clack-Clack-0.2.41-Windows-x64-setup.exe",
+      "sha256": "dedc89f37c45ce0535b5e69c9a5441de91d2a348d219c126c57c66ab408327b4",
+      "size": 2729576
+    },
+    "windows7-x64": {
+      "file": "Clack-Clack-0.2.41-Windows7-x64-setup.exe",
+      "sha256": "0f6ff84a7732920f51e5c1aa3b3bfeae0678ebdeee141b8b229597b2e2b09209",
+      "size": 156704941
+    }
+  }
+}

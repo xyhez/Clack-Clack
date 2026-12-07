@@ -1,0 +1,65 @@
+{
+  "version": "0.2.41",
+  "extracted_at": "2026-12-07",
+  "sources": {
+    "macos_dmg": {
+      "url": "https://github.com/Chingyim/Clack-Clack/releases/download/v0.2.41/Clack-Clack-0.2.41-macOS-arm64.dmg",
+      "bytes": 3503641,
+      "sha256": "a5b0c013af98cd526744be6d51cdb6951f531192da3982391782084e0db53919",
+      "executable": "Clack Clack.app/Contents/MacOS/clack-clack",
+      "executable_bytes": 5408128
+    },
+    "windows_setup": {
+      "url": "https://github.com/Chingyim/Clack-Clack/releases/download/v0.2.41/Clack-Clack-0.2.41-Windows-x64-setup.exe",
+      "bytes": 2729576,
+      "sha256": "dedc89f37c45ce0535b5e69c9a5441de91d2a348d219c126c57c66ab408327b4",
+      "executable": "clack-clack.exe",
+      "executable_bytes": 5886464
+    }
+  },
+  "frontend": [
+    { "path": "ui/index.html", "bytes": 613, "sha256": "4158e84d3b86a88ea53ecd49cfadd19dc5ffe43b157e38690fe40f25d434ca70" },
+    { "path": "ui/settings.html", "bytes": 511, "sha256": "3b9bedb56bfcebad2774228733ef5e941c608ec4d200e3494a82358cf45c7a3d" },
+    { "path": "ui/assets/index-Bg1d_88m.js", "bytes": 104626, "sha256": "da300e2eda5ce03007cf161dbc1ab45f1de6817e0cce65b8812cf233ef2c92f4" },
+    { "path": "ui/assets/event-C4s1-Z1P.js", "bytes": 119124, "sha256": "87a2f325f77878b9478042c7f94c9b32049824ecfddb996e902e0885f7d0fd43" },
+    { "path": "ui/assets/settings-panel-BppYaTvW.js", "bytes": 56196, "sha256": "e517466559f87c4365c48b8da2ec8382f5d082edb163a500d2f905b24506dd3d" },
+    { "path": "ui/assets/settings-DzPDfFiK.js", "bytes": 15452, "sha256": "213968b187f539c39a23a251bfc88d967728fc1d139e8070d91c41d95403d00f" },
+    { "path": "ui/assets/frame-clock.worker-CY0b4jYD.js", "bytes": 169, "sha256": "db40d838bb8f1981893707ecd61671a6e505493d74e12a7144f57ccd5ad83dac" },
+    { "path": "ui/assets/event-DyAKTeK2.css", "bytes": 15820, "sha256": "1052fb118d14becf8f923c71b2084ae6cc21f88506d8bb48d35fb8a7b9f50e49" },
+    { "path": "ui/assets/duel-X4pZSTD1.wav", "bytes": 576044, "sha256": "c0ac7bbddb3375330802cd1da3c76141d6e762f050789798b083ee2c2235d659" },
+    { "path": "ui/assets/mahjong-Bh9MpIJ0.wav", "bytes": 51884, "sha256": "2f8d5c8cc49e3f6a389ce2b621e7e46f5ba2cc6e64764f79d04756972eff84d5" },
+    { "path": "ui/assets/crisp-Cz-KoJKX.wav", "bytes": 15920, "sha256": "9e7d4816d6c870e66b27cd8c11051be41d9f4eeb22d5bda18e294f8e22801fad" },
+    { "path": "ui/assets/g502-CUf1JhZ5.wav", "bytes": 15920, "sha256": "69ea8b7a2805075615043fe4fc66b387d82c2547f0e8e24fecbef0dbb02d3e9c" },
+    { "path": "ui/assets/mx-blue-oA6fP-ra.wav", "bytes": 10628, "sha256": "269874f42d4b19145e6111c5d852e18b017c041251c24fb251a68b53f8a25268" },
+    { "path": "ui/assets/mx-clear-C6CfiewP.wav", "bytes": 10628, "sha256": "414e4468cb3eb26029a8df72b2ca37dbc8b5d270f9806357e4fae3e0893b940b" }
+  ],
+  "icons": {
+    "macos": [
+      { "path": "icons/macos/32x32.png", "size": 32, "bytes": 1003, "sha256": "13a6e13782eff7eca0e57cd38ca6fe1b0b75704ab6ba5b9ae4955cd15bbafff9" },
+      { "path": "icons/macos/64x64.png", "size": 64, "bytes": 2050, "sha256": "87343c96f739c498494f1ade2b6b18eab57d8297cb3b62b87ab9bf40689ceb47" },
+      { "path": "icons/macos/128x128.png", "size": 128, "bytes": 3743, "sha256": "f992bfeeaac4a31d7a40c3778fd7127f4274f5075cd2e1a6210c4c58c0a72002" },
+      { "path": "icons/macos/256x256.png", "size": 256, "bytes": 7211, "sha256": "cbc41a69e838dd6c3324425cfd2a7bda0333086a4140f6f4834080c33aa75885" },
+      { "path": "icons/macos/512x512.png", "size": 512, "bytes": 14165, "sha256": "c2576c9979ca0dd10857849ad607e63d325f24c45f10d60360dd249f0ceab87b" },
+      { "path": "icons/macos/1024x1024.png", "size": 1024, "bytes": 29461, "sha256": "5872ee773395cbb8e7f74c0a37ecef6275b76034bea4fe5d083930d21cfd9cf5" }
+    ],
+    "windows": [
+      { "path": "icons/windows/16x16.png", "size": 16, "bytes": 682, "sha256": "52ce1fd4fdc1170203b4f8bbbdf6ab140e888ea6e270a22b903f6e75b1ccfd5c" },
+      { "path": "icons/windows/24x24.png", "size": 24, "bytes": 1044, "sha256": "f1b8d9c64379ffe9eba8f782cbab5be9ffcbe3f2bba1b71e5124d5933f50a22c" },
+      { "path": "icons/windows/32x32.png", "size": 32, "bytes": 1389, "sha256": "edcd20ef677dd92d4924612581aa051cb2805eeb2b0c5a508417e06d6c44ec50" },
+      { "path": "icons/windows/48x48.png", "size": 48, "bytes": 2165, "sha256": "bc8335fd7c9f88851b74185a16d699c4d104c3497a8554eb27b310854e2b8284" },
+      { "path": "icons/windows/64x64.png", "size": 64, "bytes": 3040, "sha256": "9712203072b643cc78915a8fe02d9284d2b2319e93bdbe8534620db0a20f91b6" },
+      { "path": "icons/windows/256x256.png", "size": 256, "bytes": 7211, "sha256": "cbc41a69e838dd6c3324425cfd2a7bda0333086a4140f6f4834080c33aa75885" }
+    ],
+    "linux": [
+      { "path": "icons/16x16.png", "size": 16, "bytes": 682, "sha256": "52ce1fd4fdc1170203b4f8bbbdf6ab140e888ea6e270a22b903f6e75b1ccfd5c" },
+      { "path": "icons/24x24.png", "size": 24, "bytes": 1044, "sha256": "f1b8d9c64379ffe9eba8f782cbab5be9ffcbe3f2bba1b71e5124d5933f50a22c" },
+      { "path": "icons/32x32.png", "size": 32, "bytes": 1003, "sha256": "13a6e13782eff7eca0e57cd38ca6fe1b0b75704ab6ba5b9ae4955cd15bbafff9" },
+      { "path": "icons/48x48.png", "size": 48, "bytes": 2165, "sha256": "bc8335fd7c9f88851b74185a16d699c4d104c3497a8554eb27b310854e2b8284" },
+      { "path": "icons/64x64.png", "size": 64, "bytes": 2050, "sha256": "87343c96f739c498494f1ade2b6b18eab57d8297cb3b62b87ab9bf40689ceb47" },
+      { "path": "icons/128x128.png", "size": 128, "bytes": 3743, "sha256": "f992bfeeaac4a31d7a40c3778fd7127f4274f5075cd2e1a6210c4c58c0a72002" },
+      { "path": "icons/256x256.png", "size": 256, "bytes": 7211, "sha256": "cbc41a69e838dd6c3324425cfd2a7bda0333086a4140f6f4834080c33aa75885" },
+      { "path": "icons/512x512.png", "size": 512, "bytes": 14165, "sha256": "c2576c9979ca0dd10857849ad607e63d325f24c45f10d60360dd249f0ceab87b" },
+      { "path": "icons/1024x1024.png", "size": 1024, "bytes": 29461, "sha256": "5872ee773395cbb8e7f74c0a37ecef6275b76034bea4fe5d083930d21cfd9cf5" }
+    ]
+  }
+}
