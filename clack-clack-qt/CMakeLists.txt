@@ -17,11 +17,23 @@ set(CLACK_SHIM_DIR "${CMAKE_CURRENT_SOURCE_DIR}/src/shim"
 
 find_package(Qt6 REQUIRED COMPONENTS Core Gui Network Widgets WebEngineWidgets WebChannel)
 find_package(OpenSSL REQUIRED)
-find_package(X11 REQUIRED)
-find_package(PkgConfig REQUIRED)
-pkg_check_modules(XI REQUIRED IMPORTED_TARGET xi)
-pkg_check_modules(XEXT REQUIRED IMPORTED_TARGET xext)
-pkg_check_modules(APPINDICATOR REQUIRED IMPORTED_TARGET ayatana-appindicator3-0.1 gtk+-3.0)
+set(CLACK_PLATFORM_SOURCES "")
+if(WIN32)
+    list(APPEND CLACK_PLATFORM_SOURCES
+        src/input/windowsinputsource.cpp
+        src/input/windowsinputsource.h)
+else()
+    find_package(X11 REQUIRED)
+    find_package(PkgConfig REQUIRED)
+    pkg_check_modules(XI REQUIRED IMPORTED_TARGET xi)
+    pkg_check_modules(XEXT REQUIRED IMPORTED_TARGET xext)
+    pkg_check_modules(APPINDICATOR REQUIRED IMPORTED_TARGET ayatana-appindicator3-0.1 gtk+-3.0)
+    list(APPEND CLACK_PLATFORM_SOURCES
+        src/input/x11inputsource.cpp
+        src/input/x11inputsource.h
+        src/window/x11windowops.cpp
+        src/window/x11windowops.h)
+endif()
 
 add_executable(clack-clack-qt
     src/main.cpp
@@ -40,8 +52,6 @@ add_executable(clack-clack-qt
     src/contract/petinputframe.cpp
     src/contract/petinputframe.h
     src/input/inputsource.h
-    src/input/x11inputsource.cpp
-    src/input/x11inputsource.h
     src/settings/settingsstore.cpp
     src/settings/settingsstore.h
     src/updater/updater.cpp
@@ -56,8 +66,7 @@ add_executable(clack-clack-qt
     src/window/petwindow.h
     src/window/windowplugin.cpp
     src/window/windowplugin.h
-    src/window/x11windowops.cpp
-    src/window/x11windowops.h
+    ${CLACK_PLATFORM_SOURCES}
 )
 
 target_include_directories(clack-clack-qt PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
@@ -76,8 +85,43 @@ target_link_libraries(clack-clack-qt PRIVATE
     Qt6::WebEngineWidgets
     Qt6::WebChannel
     OpenSSL::Crypto
-    X11::X11
-    PkgConfig::XI
-    PkgConfig::XEXT
-    PkgConfig::APPINDICATOR
 )
+
+if(WIN32)
+    target_link_libraries(clack-clack-qt PRIVATE user32)
+else()
+    target_link_libraries(clack-clack-qt PRIVATE
+        X11::X11
+        PkgConfig::XI
+        PkgConfig::XEXT
+        PkgConfig::APPINDICATOR)
+endif()
+
+include(GNUInstallDirs)
+
+set(CLACK_INSTALL_DATADIR "${CMAKE_INSTALL_DATADIR}/clack-clack-qt")
+
+install(TARGETS clack-clack-qt RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}")
+install(DIRECTORY frontend/ DESTINATION "${CLACK_INSTALL_DATADIR}/frontend")
+install(FILES src/shim/qwebchannel.js src/shim/clack-shim.js
+        DESTINATION "${CLACK_INSTALL_DATADIR}/shim")
+install(FILES packaging/clack-clack-qt.desktop
+        DESTINATION "${CMAKE_INSTALL_DATADIR}/applications")
+
+foreach(size 32 64 128 256 512 1024)
+    install(FILES "resources/icons/icon_${size}x${size}.png"
+            DESTINATION "${CMAKE_INSTALL_DATADIR}/icons/hicolor/${size}x${size}/apps"
+            RENAME clack-clack.png)
+endforeach()
+
+set(CPACK_PACKAGE_NAME "clack-clack-qt")
+set(CPACK_PACKAGE_VERSION "0.2.41")
+set(CPACK_PACKAGE_VENDOR "wangda")
+set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "Clack Clack 键鼠同步桌宠（Qt 6 实现）")
+set(CPACK_PACKAGING_INSTALL_PREFIX "/usr")
+set(CPACK_GENERATOR "DEB")
+set(CPACK_DEBIAN_PACKAGE_MAINTAINER "wangda <wangda@uniontech.com>")
+set(CPACK_DEBIAN_PACKAGE_SECTION "utils")
+set(CPACK_DEBIAN_PACKAGE_DEPENDS
+    "libqt6core6, libqt6gui6, libqt6widgets6, libqt6network6, libqt6webenginewidgets6, libqt6webchannel6, libssl3, libx11-6, libxext6, libxi6, libgtk-3-0, libayatana-appindicator3-1")
+include(CPack)

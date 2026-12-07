@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Clack Clack
+Comment=键鼠同步桌宠
+Exec=clack-clack-qt
+Icon=clack-clack
+Terminal=false
+Categories=Utility;
