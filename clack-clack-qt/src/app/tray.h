@@ -5,6 +5,7 @@
 
 class Bridge;
 class QMenu;
+class QSystemTrayIcon;
 class QTimer;
 
 /**
@@ -47,5 +48,6 @@ private:
 
     Bridge *m_bridge = nullptr;
     QMenu *m_menu = nullptr;
+    QSystemTrayIcon *m_icon = nullptr;
     QTimer *m_gtkPump = nullptr;
 };

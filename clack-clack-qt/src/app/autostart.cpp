@@ -5,6 +5,7 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QSaveFile>
+#include <QSettings>
 #include <QStandardPaths>
 
 namespace {
@@ -40,11 +41,28 @@ Autostart::Autostart(QObject *parent)
 
 bool Autostart::isEnabled() const
 {
+#ifdef Q_OS_WIN
+    QSettings run(QStringLiteral("HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\Run"),
+                  QSettings::NativeFormat);
+    return run.contains(QStringLiteral("ClackClack"));
+#else
     return QFileInfo::exists(m_path);
+#endif
 }
 
 bool Autostart::setEnabled(bool enabled)
 {
+#ifdef Q_OS_WIN
+    QSettings run(QStringLiteral("HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\Run"),
+                  QSettings::NativeFormat);
+    if (enabled) {
+        run.setValue(QStringLiteral("ClackClack"), QCoreApplication::applicationFilePath());
+    } else {
+        run.remove(QStringLiteral("ClackClack"));
+    }
+    run.sync();
+    return true;
+#else
     if (!enabled) {
         if (!QFileInfo::exists(m_path)) {
             return true;
@@ -62,6 +80,7 @@ bool Autostart::setEnabled(bool enabled)
     }
     file.write(entryContent().toUtf8());
     return file.commit();
+#endif
 }
 
 QString Autostart::filePath() const

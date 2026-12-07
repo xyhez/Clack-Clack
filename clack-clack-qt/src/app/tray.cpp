@@ -11,6 +11,7 @@
 #include <QFileInfo>
 #include <QMenu>
 #include <QStandardPaths>
+#include <QSystemTrayIcon>
 #include <QTimer>
 
 namespace {
@@ -77,6 +78,21 @@ QString Tray::installIcon(const QString &iconPath) const
 
 void Tray::buildIndicator(const QString &iconPath)
 {
+#ifndef Q_OS_LINUX
+    // 非 Linux 平台没有 StatusNotifierItem，退回 Qt 托盘。
+    m_icon = new QSystemTrayIcon(this);
+    m_icon->setIcon(QIcon(iconPath));
+    m_icon->setToolTip(kToolTip);
+    m_icon->setContextMenu(m_menu);
+    connect(m_icon, &QSystemTrayIcon::activated, this, [this](QSystemTrayIcon::ActivationReason reason) {
+        if (reason == QSystemTrayIcon::Trigger) {
+            togglePet();
+        }
+    });
+    m_icon->show();
+    qInfo().noquote() << "[tray] 使用 QSystemTrayIcon";
+    return;
+#else
     const QString iconName = installIcon(iconPath);
 
     AppIndicatorTray::Callbacks callbacks;
@@ -107,6 +123,7 @@ void Tray::buildIndicator(const QString &iconPath)
     m_gtkPump->start();
 
     qInfo().noquote() << "[tray] StatusNotifierItem 已注册，图标" << iconName;
+#endif
 }
 
 void Tray::popupAtCursor()

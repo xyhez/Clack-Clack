@@ -1,5 +1,10 @@
 #include "window/x11windowops.h"
 
+#include <QtGlobal>
+
+#ifndef Q_OS_WIN
+
+
 #include <QCoreApplication>
 #include <QGuiApplication>
 #include <QJsonValue>
@@ -346,3 +351,43 @@ QJsonArray X11WindowOps::listRunningApps()
 
     return apps;
 }
+
+#else
+
+// 非 X11 平台：窗口级操作暂未实现，统一返回失败或空结果，保证可编译。
+bool X11WindowOps::available()
+{
+    return false;
+}
+
+bool X11WindowOps::windowGeometry(quintptr, double *, double *, double *, double *)
+{
+    return false;
+}
+
+bool X11WindowOps::setInputRegion(quintptr, const QRegion &)
+{
+    return false;
+}
+
+bool X11WindowOps::setSticky(quintptr, bool)
+{
+    return false;
+}
+
+QJsonObject X11WindowOps::activeApp()
+{
+    return QJsonObject();
+}
+
+QJsonObject X11WindowOps::activeFullscreenApp()
+{
+    return QJsonObject();
+}
+
+QJsonArray X11WindowOps::listRunningApps()
+{
+    return QJsonArray();
+}
+
+#endif

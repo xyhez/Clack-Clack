@@ -3,7 +3,11 @@
 #include "app/tray.h"
 #include "assetserver/assetrequesthandler.h"
 #include "contract/bridge.h"
+#ifndef Q_OS_WIN
 #include "input/x11inputsource.h"
+#else
+#include "input/windowsinputsource.h"
+#endif
 #include "settings/settingsstore.h"
 #include "updater/updater.h"
 #include "shim/shiminjector.h"
@@ -19,15 +23,24 @@
 #include <QGuiApplication>
 #include <QJsonDocument>
 #include <QScreen>
+#include <QStandardPaths>
 #include <QString>
 #include <QTimer>
 #include <QUrl>
 #include <QWebEngineProfile>
 #include <QWebEngineUrlScheme>
 
+#ifndef Q_OS_WIN
 #include <X11/Xlib.h>
+#endif
 
 namespace {
+
+#ifndef Q_OS_WIN
+using PlatformInputSource = X11InputSource;
+#else
+using PlatformInputSource = WindowsInputSource;
+#endif
 
 // 注意：QByteArrayLiteral / QStringLiteral 只能接受字面量，不能接受常量变量。
 const QString kSchemeName = QStringLiteral("app");
@@ -44,6 +57,23 @@ QString envOrDefault(const char *name, const QString &fallback)
 {
     const QString value = qEnvironmentVariable(name);
     return value.isEmpty() ? fallback : value;
+}
+
+// 打包安装后数据在 /usr/share/clack-clack-qt 下，优先用安装位置，找不到再回落编译期路径。
+QString resolveDataDir(const QString &subdir, const QString &compileTimeDefault)
+{
+    const QString installed = QStandardPaths::locate(QStandardPaths::GenericDataLocation,
+                                                     QStringLiteral("clack-clack-qt/") + subdir,
+                                                     QStandardPaths::LocateDirectory);
+    return installed.isEmpty() ? compileTimeDefault : installed;
+}
+
+QString resolveIconPath()
+{
+    const QString installed = QStandardPaths::locate(
+        QStandardPaths::GenericDataLocation,
+        QStringLiteral("icons/hicolor/64x64/apps/clack-clack.png"), QStandardPaths::LocateFile);
+    return installed.isEmpty() ? QStringLiteral(CLACK_ICON_PATH) : installed;
 }
 
 void registerAppScheme()
@@ -63,8 +93,10 @@ void registerAppScheme()
 
 int main(int argc, char **argv)
 {
+#ifndef Q_OS_WIN
     // 输入采集线程与主线程都会使用 Xlib，必须在建立任何连接前启用线程支持。
     XInitThreads();
+#endif
 
     registerAppScheme();
 
@@ -80,8 +112,10 @@ int main(int argc, char **argv)
     QCoreApplication::setApplicationName(QStringLiteral("clack-clack-qt"));
     QCoreApplication::setApplicationVersion(QStringLiteral("0.2.41"));
 
-    const QString frontendDir = envOrDefault("CLACK_FRONTEND_DIR", QStringLiteral(CLACK_FRONTEND_DIR));
-    const QString shimDir = envOrDefault("CLACK_SHIM_DIR", QStringLiteral(CLACK_SHIM_DIR));
+    const QString frontendDir = envOrDefault(
+        "CLACK_FRONTEND_DIR", resolveDataDir(QStringLiteral("frontend"), QStringLiteral(CLACK_FRONTEND_DIR)));
+    const QString shimDir = envOrDefault(
+        "CLACK_SHIM_DIR", resolveDataDir(QStringLiteral("shim"), QStringLiteral(CLACK_SHIM_DIR)));
 
     QWebEngineProfile *profile = QWebEngineProfile::defaultProfile();
     profile->installUrlSchemeHandler(kSchemeName.toLatin1(),
@@ -111,7 +145,7 @@ int main(int argc, char **argv)
         QTimer::singleShot(2000, updater, &Updater::check);
     }
 
-    auto *input = new X11InputSource(&app);
+    auto *input = new PlatformInputSource(&app);
     input->start();
 
     bridge.setLabel(QStringLiteral("main"));
@@ -142,7 +176,7 @@ int main(int argc, char **argv)
     QObject::connect(&bridge, &Bridge::settingsChanged, &window, &PetWindow::applySettings);
     QObject::connect(&bridge, &Bridge::openSettingsRequested, &settingsWindow, &SettingsWindow::open);
     QObject::connect(&bridge, &Bridge::petHiddenChanged, &window, &PetWindow::setPetHidden);
-    QObject::connect(&window, &PetWindow::geometryChanged, input, &X11InputSource::setWindowGeometry);
+    QObject::connect(&window, &PetWindow::geometryChanged, input, &PlatformInputSource::setWindowGeometry);
     QObject::connect(&window, &PetWindow::closeRequested, &bridge, [&bridge]() {
         bridge.requestPetHidden(true);
     });
@@ -162,7 +196,7 @@ int main(int argc, char **argv)
     window.show();
     window.resetPosition();
 
-    auto *tray = new Tray(&bridge, QStringLiteral(CLACK_ICON_PATH), &app);
+    auto *tray = new Tray(&bridge, resolveIconPath(), &app);
     QObject::connect(tray, &Tray::resetPositionRequested, &window, &PetWindow::resetPosition);
     QObject::connect(tray, &Tray::openSettingsRequested, &settingsWindow, &SettingsWindow::open);
     QObject::connect(tray, &Tray::quitRequested, &app, &QApplication::quit);
