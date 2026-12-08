@@ -54,6 +54,9 @@ add_executable(clack-clack-qt
     src/input/inputsource.h
     src/settings/settingsstore.cpp
     src/settings/settingsstore.h
+    src/updater/assetupdater.cpp
+    src/updater/assetupdater.h
+    src/updater/ed25519.h
     src/updater/updater.cpp
     src/updater/updater.h
     src/shim/shiminjector.cpp

@@ -9,6 +9,7 @@
 #include <QObject>
 #include <QString>
 
+class AssetUpdater;
 class Autostart;
 class SettingsStore;
 class Updater;
@@ -67,6 +68,11 @@ public:
     void pushUpdateProgress(const QJsonObject &progress);
 
     /**
+     * @brief 推送资产下载进度。
+     */
+    void pushAssetProgress(const QJsonObject &progress);
+
+    /**
      * @brief 追加一次离散按下事件并推送一帧，用于验收事件链路。
      */
     void debugPulse(const QString &code);
@@ -85,6 +91,11 @@ public:
      * @brief 接入更新器；check_update 与 download_update 的结果将异步回传。
      */
     void setUpdater(Updater *updater);
+
+    /**
+     * @brief 接入资产更新器；check_assets 与 download_assets 的结果将异步回传。
+     */
+    void setAssetUpdater(AssetUpdater *assetUpdater);
 
     /**
      * @brief 接入窗口插件命令处理器。
@@ -165,10 +176,13 @@ private:
     QHash<QString, QList<int>> m_eventListeners;
     QHash<QString, int> m_commandCounts;
     Updater *m_updater = nullptr;
+    AssetUpdater *m_assetUpdater = nullptr;
     WindowPlugin *m_windowPlugin = nullptr;
     Bridge *m_peer = nullptr;
     int m_checkRequestId = -1;
     int m_downloadRequestId = -1;
+    int m_assetCheckRequestId = -1;
+    int m_assetDownloadRequestId = -1;
     QString m_lastArgsJson;
     QString m_label = QStringLiteral("main");
     int m_nextEventId = 1;

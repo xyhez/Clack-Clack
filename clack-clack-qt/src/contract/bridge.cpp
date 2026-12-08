@@ -2,6 +2,7 @@
 
 #include "app/autostart.h"
 #include "settings/settingsstore.h"
+#include "updater/assetupdater.h"
 #include "updater/updater.h"
 #include "window/windowplugin.h"
 #include "window/x11windowops.h"
@@ -91,6 +92,11 @@ void Bridge::pushPetAction(const QString &action)
 void Bridge::pushUpdateProgress(const QJsonObject &progress)
 {
     deliverEvent(QStringLiteral("update-progress"), progress);
+}
+
+void Bridge::pushAssetProgress(const QJsonObject &progress)
+{
+    deliverEvent(QStringLiteral("asset-progress"), progress);
 }
 
 void Bridge::pushPanelStatus(const PetInputFrame &frame)
@@ -184,6 +190,48 @@ void Bridge::setUpdater(Updater *updater)
         payload.insert(QStringLiteral("total"), total);
         pushUpdateProgress(payload);
     });
+}
+
+void Bridge::setAssetUpdater(AssetUpdater *assetUpdater)
+{
+    m_assetUpdater = assetUpdater;
+    if (!assetUpdater) {
+        return;
+    }
+
+    connect(assetUpdater, &AssetUpdater::checkFinished, this, [this](const QJsonObject &info) {
+        if (m_assetCheckRequestId < 0) {
+            return;
+        }
+        const int requestId = m_assetCheckRequestId;
+        m_assetCheckRequestId = -1;
+        sendResult(requestId, info);
+    });
+
+    connect(assetUpdater, &AssetUpdater::downloadFinished, this, [this](const QJsonObject &result) {
+        if (m_assetDownloadRequestId < 0) {
+            return;
+        }
+        const int requestId = m_assetDownloadRequestId;
+        m_assetDownloadRequestId = -1;
+        sendResult(requestId, result);
+    });
+
+    connect(assetUpdater, &AssetUpdater::failed, this, [this](const QString &message) {
+        if (m_assetCheckRequestId >= 0) {
+            const int requestId = m_assetCheckRequestId;
+            m_assetCheckRequestId = -1;
+            sendError(requestId, message);
+            return;
+        }
+        if (m_assetDownloadRequestId >= 0) {
+            const int requestId = m_assetDownloadRequestId;
+            m_assetDownloadRequestId = -1;
+            sendError(requestId, message);
+        }
+    });
+
+    connect(assetUpdater, &AssetUpdater::progress, this, &Bridge::pushAssetProgress);
 }
 
 void Bridge::dumpCommandStats() const
@@ -424,6 +472,42 @@ void Bridge::handleAppCommand(const QString &command, const QJsonObject &args, i
     if (command == QStringLiteral("cancel_update")) {
         if (m_updater) {
             m_updater->cancel();
+        }
+        sendResult(requestId, QJsonValue());
+        return;
+    }
+
+    if (command == QStringLiteral("check_assets")) {
+        if (!m_assetUpdater) {
+            sendResult(requestId, QJsonValue());
+            return;
+        }
+        if (m_assetCheckRequestId >= 0) {
+            sendError(requestId, QStringLiteral("正在检查资产更新"));
+            return;
+        }
+        m_assetCheckRequestId = requestId;
+        m_assetUpdater->check();
+        return;
+    }
+
+    if (command == QStringLiteral("download_assets")) {
+        if (!m_assetUpdater) {
+            sendResult(requestId, QJsonValue());
+            return;
+        }
+        if (m_assetDownloadRequestId >= 0) {
+            sendError(requestId, QStringLiteral("正在下载资产"));
+            return;
+        }
+        m_assetDownloadRequestId = requestId;
+        m_assetUpdater->download();
+        return;
+    }
+
+    if (command == QStringLiteral("cancel_assets")) {
+        if (m_assetUpdater) {
+            m_assetUpdater->cancel();
         }
         sendResult(requestId, QJsonValue());
         return;

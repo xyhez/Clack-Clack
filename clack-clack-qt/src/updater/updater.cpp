@@ -13,7 +13,7 @@
 #include <QStandardPaths>
 #include <QUrl>
 
-#include <openssl/evp.h>
+#include "updater/ed25519.h"
 
 namespace {
 
@@ -34,36 +34,6 @@ const QByteArray kUserAgent = QByteArrayLiteral("Clack-Clack-Linux/0.2.41");
 QByteArray decodeBase64(const QByteArray &text)
 {
     return QByteArray::fromBase64(text.trimmed());
-}
-
-bool verifyEd25519(const QByteArray &message, const QByteArray &signature, const QByteArray &publicKey)
-{
-    if (signature.size() != 64 || publicKey.size() != 32) {
-        return false;
-    }
-
-    EVP_PKEY *key = EVP_PKEY_new_raw_public_key(
-        EVP_PKEY_ED25519, nullptr, reinterpret_cast<const unsigned char *>(publicKey.constData()),
-        static_cast<size_t>(publicKey.size()));
-    if (!key) {
-        return false;
-    }
-
-    EVP_MD_CTX *context = EVP_MD_CTX_new();
-    bool verified = false;
-    if (context && EVP_DigestVerifyInit(context, nullptr, nullptr, nullptr, key) == 1) {
-        verified = EVP_DigestVerify(context, reinterpret_cast<const unsigned char *>(signature.constData()),
-                                    static_cast<size_t>(signature.size()),
-                                    reinterpret_cast<const unsigned char *>(message.constData()),
-                                    static_cast<size_t>(message.size()))
-            == 1;
-    }
-
-    if (context) {
-        EVP_MD_CTX_free(context);
-    }
-    EVP_PKEY_free(key);
-    return verified;
 }
 
 // 比较形如 0.2.41 的版本号，返回负数、0 或正数。
@@ -178,7 +148,7 @@ void Updater::handleSignatureReply()
 
 bool Updater::verifySignature(const QByteArray &manifest, const QByteArray &signatureBase64) const
 {
-    return verifyEd25519(manifest, decodeBase64(signatureBase64), decodeBase64(kPublicKeyBase64));
+    return Ed25519::verify(manifest, decodeBase64(signatureBase64), decodeBase64(kPublicKeyBase64));
 }
 
 QJsonObject Updater::pickAsset(const QJsonObject &manifest) const

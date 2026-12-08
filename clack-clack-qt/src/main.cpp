@@ -9,6 +9,7 @@
 #include "input/windowsinputsource.h"
 #endif
 #include "settings/settingsstore.h"
+#include "updater/assetupdater.h"
 #include "updater/updater.h"
 #include "shim/shiminjector.h"
 #include "window/petwindow.h"
@@ -68,6 +69,13 @@ QString resolveDataDir(const QString &subdir, const QString &compileTimeDefault)
     return installed.isEmpty() ? compileTimeDefault : installed;
 }
 
+// 远程下发的资产写在用户目录下，优先于安装目录，下载后重新加载页面即可生效。
+QString resolveUserFrontendDir()
+{
+    return QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation)
+        + QStringLiteral("/clack-clack-qt/frontend");
+}
+
 QString resolveIconPath()
 {
     const QString installed = QStandardPaths::locate(
@@ -117,9 +125,11 @@ int main(int argc, char **argv)
     const QString shimDir = envOrDefault(
         "CLACK_SHIM_DIR", resolveDataDir(QStringLiteral("shim"), QStringLiteral(CLACK_SHIM_DIR)));
 
+    const QString userFrontendDir = envOrDefault("CLACK_USER_FRONTEND_DIR", resolveUserFrontendDir());
+
     QWebEngineProfile *profile = QWebEngineProfile::defaultProfile();
-    profile->installUrlSchemeHandler(kSchemeName.toLatin1(),
-                                     new AssetRequestHandler(frontendDir, profile));
+    profile->installUrlSchemeHandler(
+        kSchemeName.toLatin1(), new AssetRequestHandler({userFrontendDir, frontendDir}, profile));
 
     SingleInstance instance(envOrDefault("CLACK_DEBUG_INSTANCE_KEY", QStringLiteral("clack-clack-qt")));
     if (!instance.isPrimary()) {
@@ -145,6 +155,34 @@ int main(int argc, char **argv)
         QTimer::singleShot(2000, updater, &Updater::check);
     }
 
+    auto *assetUpdater = new AssetUpdater(userFrontendDir, &app);
+    bridge.setAssetUpdater(assetUpdater);
+
+    // 验收用：设置后启动两秒真实检查一次资产更新。
+    if (!qEnvironmentVariable("CLACK_DEBUG_CHECK_ASSETS").isEmpty()) {
+        QObject::connect(assetUpdater, &AssetUpdater::checkFinished, [](const QJsonObject &info) {
+            qInfo().noquote() << "[assets] 检查完成"
+                              << QString::fromUtf8(QJsonDocument(info).toJson(QJsonDocument::Compact));
+        });
+        QObject::connect(assetUpdater, &AssetUpdater::failed, [](const QString &message) {
+            qWarning().noquote() << "[assets] 失败:" << message;
+        });
+        QObject::connect(assetUpdater, &AssetUpdater::downloadFinished, [](const QJsonObject &result) {
+            qInfo().noquote() << "[assets] 下载完成"
+                              << QString::fromUtf8(QJsonDocument(result).toJson(QJsonDocument::Compact));
+        });
+        // 验收用：设置后检查到可用更新就接着下载，用于跑通「验签 → 校验 → 落盘」全链路。
+        if (!qEnvironmentVariable("CLACK_DEBUG_DOWNLOAD_ASSETS").isEmpty()) {
+            QObject::connect(assetUpdater, &AssetUpdater::checkFinished, assetUpdater,
+                             [assetUpdater](const QJsonObject &info) {
+                                 if (info.value(QStringLiteral("available")).toBool()) {
+                                     assetUpdater->download();
+                                 }
+                             });
+        }
+        QTimer::singleShot(2000, assetUpdater, &AssetUpdater::check);
+    }
+
     auto *input = new PlatformInputSource(&app);
     input->start();
 
@@ -153,6 +191,7 @@ int main(int argc, char **argv)
     Bridge settingsBridge(&settings, &autostart);
     settingsBridge.setLabel(QStringLiteral("settings"));
     settingsBridge.setUpdater(updater);
+    settingsBridge.setAssetUpdater(assetUpdater);
     bridge.setPeer(&settingsBridge);
     settingsBridge.setPeer(&bridge);
 

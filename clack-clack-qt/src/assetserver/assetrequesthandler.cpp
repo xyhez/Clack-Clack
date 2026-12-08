@@ -30,6 +30,9 @@ QByteArray mimeTypeForSuffix(const QString &suffix)
     if (suffixLower == "wav") {
         return QByteArrayLiteral("audio/wav");
     }
+    if (suffixLower == "json") {
+        return QByteArrayLiteral("application/json; charset=utf-8");
+    }
 
     const QMimeType type = database.mimeTypeForFile(QStringLiteral("file.") + suffix);
     return type.isValid() ? type.name().toUtf8() : QByteArrayLiteral("application/octet-stream");
@@ -37,9 +40,9 @@ QByteArray mimeTypeForSuffix(const QString &suffix)
 
 } // namespace
 
-AssetRequestHandler::AssetRequestHandler(const QString &rootDir, QObject *parent)
+AssetRequestHandler::AssetRequestHandler(const QStringList &rootDirs, QObject *parent)
     : QWebEngineUrlSchemeHandler(parent)
-    , m_rootDir(rootDir)
+    , m_rootDirs(rootDirs)
 {
 }
 
@@ -60,9 +63,20 @@ void AssetRequestHandler::requestStarted(QWebEngineUrlRequestJob *job)
         return;
     }
 
-    const QString absolutePath = m_rootDir + path;
-    const QFileInfo info(absolutePath);
-    if (!info.isFile()) {
+    // 按根目录优先级依次查找，远程下发的用户目录优先于内置目录。
+    QString absolutePath;
+    for (const QString &rootDir : m_rootDirs) {
+        if (rootDir.isEmpty()) {
+            continue;
+        }
+        const QString candidate = rootDir + path;
+        if (QFileInfo(candidate).isFile()) {
+            absolutePath = candidate;
+            break;
+        }
+    }
+
+    if (absolutePath.isEmpty()) {
         job->fail(QWebEngineUrlRequestJob::UrlNotFound);
         return;
     }
@@ -81,5 +95,5 @@ void AssetRequestHandler::requestStarted(QWebEngineUrlRequestJob *job)
     buffer->setData(data);
     buffer->open(QIODevice::ReadOnly);
 
-    job->reply(mimeTypeForSuffix(info.suffix()), buffer);
+    job->reply(mimeTypeForSuffix(QFileInfo(absolutePath).suffix()), buffer);
 }

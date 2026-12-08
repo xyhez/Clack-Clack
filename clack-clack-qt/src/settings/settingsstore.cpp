@@ -7,17 +7,19 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QJsonValue>
+#include <QRegularExpression>
 #include <QSaveFile>
 #include <QStandardPaths>
 
 namespace {
 
-const QStringList kBreeds = {
-    QStringLiteral("black"), QStringLiteral("siamese"), QStringLiteral("huangzongzi"),
-    QStringLiteral("wangcai"), QStringLiteral("tuxedo"), QStringLiteral("ragdoll"),
-    QStringLiteral("zijun"), QStringLiteral("lihua"),
-    QStringLiteral("calico"),
-};
+// 品种 id 可以来自远程下发的清单，因此不能写死白名单；这里只约束字符集与长度。
+// 具体品种是否存在由前端注册表决定，未注册时前端会回落到内置品种。
+bool isSafeBreedId(const QString &breed)
+{
+    static const QRegularExpression pattern(QStringLiteral("^[a-z0-9][a-z0-9-]{0,63}$"));
+    return pattern.match(breed).hasMatch();
+}
 
 const QStringList kLayouts = {
     QStringLiteral("us"), QStringLiteral("gb"), QStringLiteral("fr"), QStringLiteral("de"),
@@ -71,7 +73,7 @@ QJsonObject defaultSettings()
 void normalize(QJsonObject &settings)
 {
     const QString breed = settings.value(QStringLiteral("breed")).toString();
-    if (!kBreeds.contains(breed)) {
+    if (!isSafeBreedId(breed)) {
         settings.insert(QStringLiteral("breed"), QStringLiteral("black"));
     }
 
