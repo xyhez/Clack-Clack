@@ -262,6 +262,21 @@ bool X11WindowOps::setInputRegion(quintptr windowId, const QRegion &region)
     return true;
 }
 
+bool X11WindowOps::setWindowType(quintptr windowId, const char *typeName)
+{
+    Display *display = x11Display();
+    if (!display || windowId == 0 || !typeName) {
+        return false;
+    }
+
+    const Atom typeAtom = XInternAtom(display, "_NET_WM_WINDOW_TYPE", False);
+    const Atom value = XInternAtom(display, typeName, False);
+    XChangeProperty(display, static_cast<Window>(windowId), typeAtom, XA_ATOM, 32, PropModeReplace,
+                    reinterpret_cast<const unsigned char *>(&value), 1);
+    XFlush(display);
+    return true;
+}
+
 bool X11WindowOps::setSticky(quintptr windowId, bool sticky)
 {
     Display *display = x11Display();

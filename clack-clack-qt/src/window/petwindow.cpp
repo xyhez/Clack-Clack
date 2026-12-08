@@ -5,6 +5,7 @@
 #include "window/x11windowops.h"
 
 #include <QCloseEvent>
+#include <QShowEvent>
 #include <QColor>
 #include <QCursor>
 #include <QGuiApplication>
@@ -46,6 +47,11 @@ const QString kBridgeObjectName = QStringLiteral("clackBridge");
 const QString kShimScriptName = QStringLiteral("clack-shim");
 const QString kWindowTitle = QStringLiteral("Clack Clack");
 const QString kLeftButton = QStringLiteral("MouseLeft");
+
+// 桌宠用通知窗口类型：KWin 的 isSpecialWindow() 不含 utility，Qt::Tool 仍会出现在
+// 多任务视图；multitaskviewex 会排除 isNotification()，同时通知窗口依旧无焦点、
+// 不进任务栏并位于普通窗口之上。
+constexpr auto kWindowTypeAtom = "_NET_WM_WINDOW_TYPE_NOTIFICATION";
 
 } // namespace
 
@@ -96,6 +102,9 @@ PetWindow::PetWindow(Bridge *bridge, const QString &shimScript, QWidget *parent)
     layout->setContentsMargins(0, 0, 0, 0);
     layout->addWidget(m_view);
 
+    // 先创建原生窗口并改好类型，保证窗口管理器在映射时就按通知窗口归类。
+    X11WindowOps::setWindowType(winId(), kWindowTypeAtom);
+
     m_regionTimer = new QTimer(this);
     m_regionTimer->setInterval(kRegionIntervalMs);
     connect(m_regionTimer, &QTimer::timeout, this, &PetWindow::applyPendingRegion);
@@ -135,6 +144,13 @@ void PetWindow::closeEvent(QCloseEvent *event)
     // 主窗口关闭应转为隐藏，退出走托盘菜单。
     event->ignore();
     emit closeRequested();
+}
+
+void PetWindow::showEvent(QShowEvent *event)
+{
+    QWidget::showEvent(event);
+    // Qt 可能在显示时重写窗口类型，这里再收敛一次。
+    X11WindowOps::setWindowType(winId(), kWindowTypeAtom);
 }
 
 void PetWindow::refreshGeometry()

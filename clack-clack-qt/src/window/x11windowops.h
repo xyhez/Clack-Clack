@@ -44,6 +44,13 @@ public:
     static bool setSticky(quintptr windowId, bool sticky);
 
     /**
+     * @brief 把窗口类型整体替换为单个 EWMH 类型原子。
+     * @param windowId 窗口原生 id。
+     * @param typeName 例如 _NET_WM_WINDOW_TYPE_NOTIFICATION。
+     */
+    static bool setWindowType(quintptr windowId, const char *typeName);
+
+    /**
      * @brief 当前活动窗口的应用信息；无活动窗口或属于本进程时返回空对象。
      */
     static QJsonObject activeApp();

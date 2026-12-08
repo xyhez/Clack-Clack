@@ -5,7 +5,7 @@
 export const goldenTabbyPalette = {
   fur: '#cda36c', edge: '#4c3525', iris: '#a3ae62',
   whisker: '#f6ecd9', innerEar: '#d9a795', nose: '#d98f8a',
-  muzzle: { fill: '#f4e6cf', stroke: '#6b4b35' },
+  muzzle: { fill: '#523d30', stroke: '#8c7260' },
   tabby: true, classicTabby: true,
   stripe: '#4a2f1c', stripeDeep: '#705034', stripeLight: '#aa7948',
   chest: '#f4e6cf', socks: '#d8b381', ringTip: '#3a2416',
@@ -84,15 +84,7 @@ export function goldenTabbyHead(ctx, project, palette) {
   ctx.save();
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
-  // 浅色下巴，五官随后由共享渲染器绘制。
-  ctx.beginPath();
-  ctx.moveTo(...project(-37, 31, 16));
-  ctx.bezierCurveTo(...project(-20, 26, 24), ...project(20, 26, 24), ...project(37, 31, 16));
-  ctx.lineTo(...project(45, 66, 5));
-  ctx.lineTo(...project(-45, 66, 5));
-  ctx.closePath();
-  ctx.fillStyle = palette.chest;
-  ctx.fill();
+  // 嘴部与下巴不再画浅色块，五官随后由共享渲染器绘制。
 
   // 按参考照片画三道独立的川字纹：中间较直，两侧轻弯，末端收尖。
   ctx.fillStyle = palette.stripe;
