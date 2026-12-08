@@ -16,6 +16,7 @@ const QStringList kBreeds = {
     QStringLiteral("black"), QStringLiteral("siamese"), QStringLiteral("huangzongzi"),
     QStringLiteral("wangcai"), QStringLiteral("tuxedo"), QStringLiteral("ragdoll"),
     QStringLiteral("zijun"), QStringLiteral("lihua"),
+    QStringLiteral("calico"),
 };
 
 const QStringList kLayouts = {
@@ -95,6 +96,8 @@ void normalize(QJsonObject &settings)
 
 QString configFilePath()
 {
+    const QString overrideDir = qEnvironmentVariable("CLACK_CONFIG_DIR");
+    if (!overrideDir.isEmpty()) return overrideDir + QStringLiteral("/settings.json");
     const QString dir = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation);
     return dir + QLatin1Char('/') + QStringLiteral("clack-clack") + QLatin1Char('/')
         + QStringLiteral("settings.json");

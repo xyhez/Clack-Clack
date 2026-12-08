@@ -121,7 +121,7 @@ int main(int argc, char **argv)
     profile->installUrlSchemeHandler(kSchemeName.toLatin1(),
                                      new AssetRequestHandler(frontendDir, profile));
 
-    SingleInstance instance(QStringLiteral("clack-clack-qt"));
+    SingleInstance instance(envOrDefault("CLACK_DEBUG_INSTANCE_KEY", QStringLiteral("clack-clack-qt")));
     if (!instance.isPrimary()) {
         instance.notifyPrimary();
         return 0;
