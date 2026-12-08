@@ -46,9 +46,24 @@ public:
     /**
      * @brief 把窗口类型整体替换为单个 EWMH 类型原子。
      * @param windowId 窗口原生 id。
-     * @param typeName 例如 _NET_WM_WINDOW_TYPE_NOTIFICATION。
+     * @param typeName 例如 _NET_WM_WINDOW_TYPE_TOOLBAR。
      */
     static bool setWindowType(quintptr windowId, const char *typeName);
+
+    /**
+     * @brief 读取指针在根窗口坐标系下的位置（物理像素）。
+     * @param x 输出：根坐标 x。
+     * @param y 输出：根坐标 y。
+     */
+    static bool pointerPosition(int *x, int *y);
+
+    /**
+     * @brief 把窗口移动到根窗口坐标系下的指定位置（物理像素）。
+     * @param windowId 窗口原生 id。
+     * @param x        目标左上角 x。
+     * @param y        目标左上角 y。
+     */
+    static bool moveWindow(quintptr windowId, int x, int y);
 
     /**
      * @brief 当前活动窗口的应用信息；无活动窗口或属于本进程时返回空对象。

@@ -91,6 +91,12 @@ protected:
     void showEvent(QShowEvent *event) override;
 
 private:
+    /**
+     * @brief 把窗口类型收敛为 kWindowTypeAtom。
+     */
+    void applyWindowType();
+
+private:
     void refreshGeometry();
     void applyPendingRegion();
     void updateDrag();

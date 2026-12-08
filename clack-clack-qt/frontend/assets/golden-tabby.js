@@ -1,14 +1,23 @@
 /* 美短金虎斑。共用现有猫咪的几何、投影与动画，只定义毛色与花纹。
+ *
+ * 参照参考图：经典金虎斑（mackerel 竖纹）
+ *   底毛：金棕
+ *   身体：两侧竖向深色条纹 + 奶油色胸腹
+ *   头部：额头三道川字纹 + 脸颊两道横纹
+ *   四肢：环纹 + 浅色爪
+ *   尾巴：深浅交替环纹，深色尾尖
+ *   眼睛：黄绿虹膜 + 深色眼线与外眼角
+ *
  * body 的 profile 与 Sn/Se 一致：0 为坐姿，1 为侧身；map 来自身体映射。
  * head 的 project 来自 Yn，已包含偏航、俯仰和侧脸混合。调用方负责 clip。
  */
 export const goldenTabbyPalette = {
-  fur: '#cda36c', edge: '#4c3525', iris: '#a3ae62',
-  whisker: '#f6ecd9', innerEar: '#d9a795', nose: '#d98f8a',
-  muzzle: { fill: '#523d30', stroke: '#8c7260' },
+  fur: '#d8a160', edge: '#4a3020', iris: '#c2c04e',
+  whisker: '#fffaf0', innerEar: '#e8b4a8', nose: '#e08f86',
+  muzzle: { fill: '#f6ead6', stroke: '#6b4b35' },
   tabby: true, classicTabby: true,
-  stripe: '#4a2f1c', stripeDeep: '#705034', stripeLight: '#aa7948',
-  chest: '#f4e6cf', socks: '#d8b381', ringTip: '#3a2416',
+  stripe: '#3d2617', stripeDeep: '#5a3a24',
+  chest: '#f6ead6', socks: '#fbf5ea', ringTip: '#2f1d12',
 };
 
 function curve(ctx, map, points, width, color) {
@@ -24,13 +33,23 @@ function curve(ctx, map, points, width, color) {
 
 const mix = (a, b, amount) => a + (b - a) * amount;
 
-// 开放的回旋纹留出金棕间隔，比一块实心斑更接近经典虎斑的靶心纹。
-const SWIRL = [
-  [3, -28], [-16, -33], [-25, -15], [-20, 8],
-  [-17, 29], [4, 36], [15, 19],
-  [29, -2], [18, -23], [3, -18],
-  [-10, -14], [-10, 7], [1, 11],
-  [10, 14], [14, 4], [9, -2],
+// 两头收尖的纺锤形条纹：比等宽描边更接近真实虎斑的渐细纹路。
+// lean 让中段横向偏移，条纹因此顺着躯干轮廓略微弯曲。
+function spindle(ctx, map, x, y0, y1, halfWidth, color, lean = 0) {
+  const bend = (y1 - y0) * 0.16;
+  const mid = x + lean;
+  ctx.beginPath();
+  ctx.moveTo(...map(x, y0));
+  ctx.bezierCurveTo(...map(mid - halfWidth, y0 + bend), ...map(mid - halfWidth, y1 - bend), ...map(x, y1));
+  ctx.bezierCurveTo(...map(mid + halfWidth, y1 - bend), ...map(mid + halfWidth, y0 + bend), ...map(x, y0));
+  ctx.closePath();
+  ctx.fillStyle = color;
+  ctx.fill();
+}
+
+// 侧身竖纹：横向位置与弯曲方向（局部坐标）。
+const FLANK_STRIPES = [
+  [-25, -3], [-12, -2], [1, 1], [14, 3], [27, 4],
 ];
 
 export function goldenTabbyBody(ctx, profile, map, palette) {
@@ -39,7 +58,7 @@ export function goldenTabbyBody(ctx, profile, map, palette) {
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
 
-  // 胸腹为浅金棕色，不画橘猫的大块白胸兜；转侧身时逐渐收窄。
+  // 奶油色胸腹，转侧身时逐渐收窄。
   const chestMap = (x, y) => map(mix(x, 63 + x * 0.3, side), mix(y, y * 0.38 - 72, side));
   ctx.beginPath();
   ctx.moveTo(...chestMap(-20, -164));
@@ -47,34 +66,32 @@ export function goldenTabbyBody(ctx, profile, map, palette) {
   ctx.bezierCurveTo(...chestMap(27, -60), ...chestMap(27, -132), ...chestMap(20, -164));
   ctx.closePath();
   ctx.fillStyle = palette.chest;
-  ctx.globalAlpha *= 0.48;
+  ctx.globalAlpha *= 0.96;
   ctx.fill();
-  ctx.restore();
 
-  ctx.save();
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
-  ctx.globalAlpha *= 0.94;
-  // 左侧靶心随坐姿到行走插值，映射仍负责呼吸和躯干变形。
+  ctx.globalAlpha *= 0.92;
+  // 左侧竖纹，随坐姿到行走插值，映射仍负责呼吸和躯干变形。
   const flank = (x, y) => map(
     mix(-50 + x * 0.76, -39 + x * 1.35, side),
     mix(-79 + y * 1.02, -126 + y * 0.79, side));
-  curve(ctx, flank, SWIRL, mix(6, 7.4, side), palette.stripe);
+  for (const [x, lean] of FLANK_STRIPES) {
+    spindle(ctx, flank, x, -36, 36, mix(4.2, 5, side), palette.stripe, lean);
+  }
+
+  // 右侧竖纹只在坐姿可见，转侧身后淡出。
   ctx.save();
   ctx.globalAlpha *= 1 - side;
-  curve(ctx, (x, y) => map(50 - x * 0.76, -79 + y * 1.02), SWIRL, 6, palette.stripe);
+  const flankRight = (x, y) => map(50 - x * 0.76, -79 + y * 1.02);
+  for (const [x, lean] of FLANK_STRIPES) {
+    spindle(ctx, flankRight, x, -36, 36, 4.2, palette.stripe, lean);
+  }
   ctx.restore();
 
-  // 肩背的蝴蝶纹，侧身成为沿背部的三条宽弧。
+  // 肩颈纹只落在胸兜两侧，保持胸口奶油色留白。
   for (const sign of [-1, 1]) {
     const shoulder = (x, y) => map(mix(sign * x, x - 62, side), mix(y, y - 15, side));
-    curve(ctx, shoulder, [[67, -149], [51, -161], [37, -152], [33, -136]], 6.5, palette.stripe);
-    curve(ctx, shoulder, [[65, -127], [48, -141], [34, -126], [36, -112]], 5.3, palette.stripeDeep);
-  }
-  // 项链纹保留中央浅色间隔；转侧身后跟随胸口位置移动。
-  for (const [y, width] of [[-137, 4.6], [-121, 3.8]]) {
-    const neck = (x, py) => map(mix(x, 61 + x * 0.42, side), mix(py, py * 0.68 - 26, side));
-    curve(ctx, neck, [[-25, y], [-11, y + 9], [11, y + 9], [25, y]], width, palette.stripe);
+    spindle(ctx, shoulder, 44, -160, -112, 3.4, palette.stripe);
+    spindle(ctx, shoulder, 60, -150, -104, 3, palette.stripeDeep);
   }
   ctx.restore();
 }
@@ -84,9 +101,8 @@ export function goldenTabbyHead(ctx, project, palette) {
   ctx.save();
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
-  // 嘴部与下巴不再画浅色块，五官随后由共享渲染器绘制。
 
-  // 按参考照片画三道独立的川字纹：中间较直，两侧轻弯，末端收尖。
+  // 额头三道川字纹：中间较直，两侧轻弯，末端收尖。
   ctx.fillStyle = palette.stripe;
   ctx.beginPath();
   ctx.moveTo(...map(-2.8, -44));
@@ -103,6 +119,8 @@ export function goldenTabbyHead(ctx, project, palette) {
     ctx.closePath();
     ctx.fill();
   }
+
+  // 脸颊两道横纹，从外眼角向外延伸。
   for (const sign of [-1, 1]) {
     const cheek = (x, y) => map(sign * x, y);
     curve(ctx, cheek, [[56, 0], [49, 6], [43, 8], [37, 8]], 4.8, palette.stripe);
@@ -114,7 +132,7 @@ export function goldenTabbyHead(ctx, project, palette) {
 
 // bi 已设置眼睛中心、偏航缩放、侧脸变形和眨眼缩放；虹膜随后覆盖中心。
 export function goldenTabbyEyeOutline(ctx, side) {
-  ctx.fillStyle = '#3a2416';
+  ctx.fillStyle = '#2f1d12';
   ctx.beginPath();
   ctx.ellipse(0, 0, 18, 16.3, 0, 0, Math.PI * 2);
   ctx.fill();
@@ -126,21 +144,21 @@ export function goldenTabbyEyeOutline(ctx, side) {
   ctx.fill();
 }
 
-// 沿实际腿/手臂的轴线画环纹，抬爪和握鼠标时保持同一花色。
+// 沿实际腿/手臂的轴线画环纹，末端为浅色爪；抬爪和握鼠标时保持同一花色。
 export function goldenTabbyLimbGradient(ctx, start, end, palette) {
   const gradient = ctx.createLinearGradient(...start, ...end);
   for (const [at, color] of [
-    [0, palette.fur], [0.19, palette.fur], [0.21, palette.stripe],
-    [0.28, palette.stripe], [0.30, palette.fur], [0.44, palette.fur],
-    [0.46, palette.stripeDeep], [0.53, palette.stripeDeep],
-    [0.55, palette.fur], [0.69, palette.fur], [0.71, palette.stripe],
-    [0.78, palette.stripe], [0.80, palette.socks], [1, palette.socks],
+    [0, palette.fur], [0.16, palette.fur], [0.19, palette.stripe],
+    [0.27, palette.stripe], [0.30, palette.fur], [0.42, palette.fur],
+    [0.45, palette.stripeDeep], [0.53, palette.stripeDeep],
+    [0.55, palette.fur], [0.68, palette.fur], [0.71, palette.stripe],
+    [0.78, palette.stripe], [0.81, palette.socks], [1, palette.socks],
   ]) gradient.addColorStop(at, color);
   return gradient;
 }
 
 // Pe 共用于坐姿和行走尾巴，末段包含深色圆头尾尖。
 export function goldenTabbyTailBands(palette) {
-  return [[0.06, 0.18], [0.31, 0.43], [0.56, 0.68], [0.82, 1]]
-    .map(([from, to], index) => [from, to, index === 3 ? palette.ringTip : palette.stripe]);
+  return [[0.08, 0.2], [0.28, 0.4], [0.48, 0.6], [0.68, 0.8], [0.86, 1]]
+    .map(([from, to], index) => [from, to, index === 4 ? palette.ringTip : palette.stripe]);
 }

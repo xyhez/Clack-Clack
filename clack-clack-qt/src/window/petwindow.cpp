@@ -48,10 +48,10 @@ const QString kShimScriptName = QStringLiteral("clack-shim");
 const QString kWindowTitle = QStringLiteral("Clack Clack");
 const QString kLeftButton = QStringLiteral("MouseLeft");
 
-// 桌宠用通知窗口类型：KWin 的 isSpecialWindow() 不含 utility，Qt::Tool 仍会出现在
-// 多任务视图；multitaskviewex 会排除 isNotification()，同时通知窗口依旧无焦点、
-// 不进任务栏并位于普通窗口之上。
-constexpr auto kWindowTypeAtom = "_NET_WM_WINDOW_TYPE_NOTIFICATION";
+// 桌宠用工具栏窗口类型：它属于 KWin 的 isSpecialWindow()，multitaskviewex 会排除它，
+// 因此多任务视图里看不到；同时分层判定会走 keepAbove() 分支，alwaysOnTop 关闭后
+// 窗口能真正降回 NormalLayer。通知窗口类型恒定落在 NotificationLayer，置顶开关会失效。
+constexpr auto kWindowTypeAtom = "_NET_WM_WINDOW_TYPE_TOOLBAR";
 
 } // namespace
 
@@ -102,8 +102,8 @@ PetWindow::PetWindow(Bridge *bridge, const QString &shimScript, QWidget *parent)
     layout->setContentsMargins(0, 0, 0, 0);
     layout->addWidget(m_view);
 
-    // 先创建原生窗口并改好类型，保证窗口管理器在映射时就按通知窗口归类。
-    X11WindowOps::setWindowType(winId(), kWindowTypeAtom);
+    // 先创建原生窗口并改好类型，保证窗口管理器在映射时就按工具栏窗口归类。
+    applyWindowType();
 
     m_regionTimer = new QTimer(this);
     m_regionTimer->setInterval(kRegionIntervalMs);
@@ -146,11 +146,19 @@ void PetWindow::closeEvent(QCloseEvent *event)
     emit closeRequested();
 }
 
+void PetWindow::applyWindowType()
+{
+    X11WindowOps::setWindowType(winId(), kWindowTypeAtom);
+}
+
 void PetWindow::showEvent(QShowEvent *event)
 {
     QWidget::showEvent(event);
-    // Qt 可能在显示时重写窗口类型，这里再收敛一次。
-    X11WindowOps::setWindowType(winId(), kWindowTypeAtom);
+    // Qt 在窗口映射时会重写 _NET_WM_WINDOW_TYPE，showEvent 里设置得太早会被覆盖，
+    // 因此再延后两次收敛：下一轮事件循环与窗口稳定映射之后。
+    applyWindowType();
+    QTimer::singleShot(0, this, &PetWindow::applyWindowType);
+    QTimer::singleShot(200, this, &PetWindow::applyWindowType);
 }
 
 void PetWindow::refreshGeometry()
@@ -235,7 +243,9 @@ void PetWindow::startDrag()
         return;
     }
 
-    // 优先交给窗口管理器，行为与原版的原生拖拽一致。
+    // 优先交给窗口管理器做交互式移动：这条路径由 KWin 自己驱动，不经过
+    // configureRequest 里的 keepInArea / keepInRectsArea 钳制，猫才能拖到屏幕边缘。
+    // 手动跟随会走 configureRequest，toolbar 窗口会被钳到工作区（去掉 Dock）。
     if (QWindow *handle = windowHandle()) {
         if (handle->startSystemMove()) {
             return;
@@ -303,6 +313,9 @@ void PetWindow::applySettings(const QJsonObject &settings)
         if (isVisible()) {
             show();
         }
+        // setWindowFlag 会重建原生窗口，Qt 会把窗口类型写回默认值，
+        // 必须在这里重新收敛，否则关闭置顶后窗口类型退回 utility/normal。
+        X11WindowOps::setWindowType(winId(), kWindowTypeAtom);
     }
 
     X11WindowOps::setSticky(winId(), showOnAllSpaces);

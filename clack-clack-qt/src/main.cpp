@@ -213,6 +213,9 @@ int main(int argc, char **argv)
     window.setFrontendUrl(QUrl(kSchemeName + QStringLiteral("://") + kSchemeHost + kEntryPath));
 
     QObject::connect(&bridge, &Bridge::settingsChanged, &window, &PetWindow::applySettings);
+    // 设置面板走的是设置桥，它自己的 settingsChanged 不会转发到主桥，
+    // 必须单独接上，否则在设置里改置顶/穿透都不会作用到主窗口。
+    QObject::connect(&settingsBridge, &Bridge::settingsChanged, &window, &PetWindow::applySettings);
     QObject::connect(&bridge, &Bridge::openSettingsRequested, &settingsWindow, &SettingsWindow::open);
     QObject::connect(&bridge, &Bridge::petHiddenChanged, &window, &PetWindow::setPetHidden);
     QObject::connect(&window, &PetWindow::geometryChanged, input, &PlatformInputSource::setWindowGeometry);

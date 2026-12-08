@@ -277,6 +277,46 @@ bool X11WindowOps::setWindowType(quintptr windowId, const char *typeName)
     return true;
 }
 
+bool X11WindowOps::pointerPosition(int *x, int *y)
+{
+    Display *display = x11Display();
+    if (!display) {
+        return false;
+    }
+
+    Window root = 0;
+    Window child = 0;
+    int rootX = 0;
+    int rootY = 0;
+    int windowX = 0;
+    int windowY = 0;
+    unsigned int mask = 0;
+    if (!XQueryPointer(display, DefaultRootWindow(display), &root, &child, &rootX, &rootY,
+                       &windowX, &windowY, &mask)) {
+        return false;
+    }
+
+    if (x) {
+        *x = rootX;
+    }
+    if (y) {
+        *y = rootY;
+    }
+    return true;
+}
+
+bool X11WindowOps::moveWindow(quintptr windowId, int x, int y)
+{
+    Display *display = x11Display();
+    if (!display || windowId == 0) {
+        return false;
+    }
+
+    XMoveWindow(display, static_cast<Window>(windowId), x, y);
+    XFlush(display);
+    return true;
+}
+
 bool X11WindowOps::setSticky(quintptr windowId, bool sticky)
 {
     Display *display = x11Display();
@@ -381,6 +421,16 @@ bool X11WindowOps::windowGeometry(quintptr, double *, double *, double *, double
 }
 
 bool X11WindowOps::setInputRegion(quintptr, const QRegion &)
+{
+    return false;
+}
+
+bool X11WindowOps::pointerPosition(int *, int *)
+{
+    return false;
+}
+
+bool X11WindowOps::moveWindow(quintptr, int, int)
 {
     return false;
 }
