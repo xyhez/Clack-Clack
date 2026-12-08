@@ -291,6 +291,10 @@ void PetWindow::applySettings(const QJsonObject &settings)
 
     X11WindowOps::setSticky(winId(), showOnAllSpaces);
 
+    // hidden 表示用户主动隐藏桌宠，窗口可见性必须与前端一致：
+    // 前端在 hidden 为真时不渲染，若窗口仍映射就会留下一个空的透明窗口。
+    setPetHidden(settings.value(QStringLiteral("hidden")).toBool());
+
     // 命中区与整窗穿透都依赖设置，标记为待应用。
     m_regionDirty = true;
     if (!m_regionTimer->isActive()) {

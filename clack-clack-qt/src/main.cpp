@@ -194,6 +194,12 @@ int main(int argc, char **argv)
 
     window.applySettings(settings.settings());
     window.show();
+    // 启动即显示：若持久化状态是隐藏，则复位为显示。
+    // requestPetHidden 会写回设置并通知前端，保证窗口可见性与前端渲染一致。
+    if (settings.settings().value(QStringLiteral("hidden")).toBool()) {
+        bridge.requestPetHidden(false);
+    }
+    window.setPetHidden(false);
     window.resetPosition();
 
     auto *tray = new Tray(&bridge, resolveIconPath(), &app);
