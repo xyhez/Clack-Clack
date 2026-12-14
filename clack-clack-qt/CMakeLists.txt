@@ -37,6 +37,21 @@ endif()
 
 add_executable(clack-clack-qt
     src/main.cpp
+    src/agent/agentmodel.cpp
+    src/agent/agentmodel.h
+    src/agent/agentpopup.cpp
+    src/agent/agentpopup.h
+    src/agent/agentreply.cpp
+    src/agent/agentreply.h
+    src/agent/agentservice.cpp
+    src/agent/agentservice.h
+    src/agent/agenttypes.h
+    src/agent/opencodeconfig.cpp
+    src/agent/opencodeconfig.h
+    src/agent/sessionlauncher.cpp
+    src/agent/sessionlauncher.h
+    src/agent/sseparser.cpp
+    src/agent/sseparser.h
     src/app/appindicator.cpp
     src/app/appindicator.h
     src/app/autostart.cpp
@@ -128,3 +143,39 @@ set(CPACK_DEBIAN_PACKAGE_SECTION "utils")
 set(CPACK_DEBIAN_PACKAGE_DEPENDS
     "libqt6core6, libqt6gui6, libqt6widgets6, libqt6network6, libqt6webenginewidgets6, libqt6webchannel6, libssl3, libx11-6, libxext6, libxi6, libgtk-3-0, libayatana-appindicator3-1")
 include(CPack)
+
+include(CTest)
+if(BUILD_TESTING)
+    find_package(Qt6 REQUIRED COMPONENTS Test)
+    add_executable(agent-model-test
+        tests/agentmodel_test.cpp
+        src/agent/agentmodel.cpp
+        src/agent/agentmodel.h
+        src/agent/agentreply.cpp
+        src/agent/agentreply.h
+        src/agent/agenttypes.h
+        src/agent/opencodeconfig.cpp
+        src/agent/opencodeconfig.h
+        src/agent/sseparser.cpp
+        src/agent/sseparser.h)
+    target_include_directories(agent-model-test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
+    target_link_libraries(agent-model-test PRIVATE Qt6::Core Qt6::Test)
+    add_test(NAME agent-model COMMAND agent-model-test)
+
+    # 手工联调工具：需要本机 OpenCode 服务在运行，不注册为 ctest。
+    add_executable(agent-service-smoke EXCLUDE_FROM_ALL
+        tests/service_smoke.cpp
+        src/agent/agentmodel.cpp
+        src/agent/agentmodel.h
+        src/agent/agentreply.cpp
+        src/agent/agentreply.h
+        src/agent/agentservice.cpp
+        src/agent/agentservice.h
+        src/agent/agenttypes.h
+        src/agent/opencodeconfig.cpp
+        src/agent/opencodeconfig.h
+        src/agent/sseparser.cpp
+        src/agent/sseparser.h)
+    target_include_directories(agent-service-smoke PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
+    target_link_libraries(agent-service-smoke PRIVATE Qt6::Core Qt6::Network)
+endif()

@@ -1,6 +1,9 @@
 #include "app/autostart.h"
 #include "app/singleinstance.h"
 #include "app/tray.h"
+#include "agent/agentpopup.h"
+#include "agent/agentservice.h"
+#include "agent/sessionlauncher.h"
 #include "assetserver/assetrequesthandler.h"
 #include "contract/bridge.h"
 #ifndef Q_OS_WIN
@@ -18,6 +21,7 @@
 
 #include <QApplication>
 #include <QByteArray>
+#include <QDebug>
 #include <QDesktopServices>
 #include <QDir>
 #include <QFileInfo>
@@ -42,6 +46,27 @@ using PlatformInputSource = X11InputSource;
 #else
 using PlatformInputSource = WindowsInputSource;
 #endif
+
+void openAgentSession(const Agent::Model *model, const QString &sessionID)
+{
+    QString directory;
+    if (model) {
+        if (const Agent::Session *session = model->find(sessionID)) {
+            directory = session->directory;
+        }
+    }
+
+    if (directory.isEmpty()) {
+        // 目录未知时宁可不打开，避免 opencode 在错误目录里把它当成新会话。
+        qWarning().noquote() << "[agent] 会话缺少目录，取消打开：" << sessionID;
+        return;
+    }
+
+    QString error;
+    if (!Agent::SessionLauncher::open(sessionID, directory, &error)) {
+        qWarning().noquote() << "[agent] 打开会话失败：" << error;
+    }
+}
 
 // 注意：QByteArrayLiteral / QStringLiteral 只能接受字面量，不能接受常量变量。
 const QString kSchemeName = QStringLiteral("app");
@@ -249,6 +274,28 @@ int main(int argc, char **argv)
     QObject::connect(tray, &Tray::openSettingsRequested, &settingsWindow, &SettingsWindow::open);
     QObject::connect(tray, &Tray::quitRequested, &app, &QApplication::quit);
     QObject::connect(&bridge, &Bridge::showPetMenuRequested, tray, &Tray::popupAtCursor);
+
+    auto *agentService = new Agent::Service(&app);
+    auto *agentPopup = new Agent::Popup();
+    tray->setAgentModel(&agentService->model());
+    QObject::connect(agentService, &Agent::Service::transitioned, agentPopup,
+                     [agentPopup, &window](const Agent::Transition &transition) {
+                         agentPopup->enqueue(transition, window.frameGeometry());
+                     });
+    QObject::connect(agentPopup, &Agent::Popup::activated, &app, [agentService](const QString &sessionID) {
+        openAgentSession(&agentService->model(), sessionID);
+    });
+    QObject::connect(tray, &Tray::openSessionRequested, &app, [agentService](const QString &sessionID) {
+        openAgentSession(&agentService->model(), sessionID);
+    });
+    QObject::connect(agentService, &Agent::Service::availabilityChanged, tray, &Tray::setAgentAvailable);
+    QObject::connect(agentService, &Agent::Service::availabilityChanged, &app, [](bool available) {
+        qInfo().noquote() << "[agent] OpenCode 监控" << (available ? "已连接" : "不可用");
+    });
+    QObject::connect(&app, &QCoreApplication::aboutToQuit, agentService, &Agent::Service::stop);
+    QObject::connect(&app, &QCoreApplication::aboutToQuit, agentPopup, &QObject::deleteLater);
+    agentService->start();
+
     QObject::connect(&instance, &SingleInstance::activationRequested, &bridge, [&bridge, &window]() {
         bridge.requestPetHidden(false);
         window.show();

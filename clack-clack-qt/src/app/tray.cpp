@@ -1,5 +1,6 @@
 #include "app/tray.h"
 
+#include "agent/agentmodel.h"
 #include "app/appindicator.h"
 #include "contract/bridge.h"
 
@@ -19,6 +20,7 @@ namespace {
 const QString kToggleText = QStringLiteral("显示 / 隐藏");
 const QString kSettingsText = QStringLiteral("设置…");
 const QString kResetText = QStringLiteral("重置位置");
+const QString kAgentText = QStringLiteral("AI 任务");
 const QString kQuitText = QStringLiteral("退出");
 const QString kToolTip = QStringLiteral("Clack Clack");
 const QString kIconName = QStringLiteral("clack-clack");
@@ -26,7 +28,41 @@ const QString kIconName = QStringLiteral("clack-clack");
 // GTK 事件泵周期。
 constexpr int kGtkPumpIntervalMs = 20;
 
+// 菜单里最多保留的已结束会话数，避免右键菜单过长。
+constexpr int kMaxFinishedItems = 5;
+constexpr int kMaxTitleChars = 26;
+
+QString statusLabel(Agent::Status status)
+{
+    switch (status) {
+    case Agent::Status::WaitingPermission:
+        return QStringLiteral("⏸ 等待权限");
+    case Agent::Status::WaitingAnswer:
+        return QStringLiteral("❓ 等待回答");
+    case Agent::Status::Running:
+        return QStringLiteral("▶ 运行中");
+    case Agent::Status::Succeeded:
+        return QStringLiteral("✓ 已完成");
+    case Agent::Status::Failed:
+        return QStringLiteral("✗ 失败");
+    case Agent::Status::Interrupted:
+        return QStringLiteral("⏹ 已中断");
+    case Agent::Status::Idle:
+        return QStringLiteral("· 空闲");
+    }
+    return QString();
+}
+
+QString elidedTitle(const QString &title)
+{
+    if (title.size() <= kMaxTitleChars) {
+        return title;
+    }
+    return title.left(kMaxTitleChars - 1) + QStringLiteral("…");
+}
+
 } // namespace
+
 
 Tray::Tray(Bridge *bridge, const QString &iconPath, QObject *parent)
     : QObject(parent)
@@ -43,13 +79,78 @@ void Tray::buildQtMenu()
     QAction *toggleAction = m_menu->addAction(kToggleText);
     QAction *settingsAction = m_menu->addAction(kSettingsText);
     QAction *resetAction = m_menu->addAction(kResetText);
+    m_agentMenu = m_menu->addMenu(kAgentText);
     m_menu->addSeparator();
     QAction *quitAction = m_menu->addAction(kQuitText);
 
     connect(toggleAction, &QAction::triggered, this, &Tray::togglePet);
     connect(settingsAction, &QAction::triggered, this, &Tray::openSettingsRequested);
     connect(resetAction, &QAction::triggered, this, &Tray::resetPositionRequested);
+    connect(m_agentMenu, &QMenu::aboutToShow, this, &Tray::rebuildAgentMenu);
     connect(quitAction, &QAction::triggered, this, &Tray::quitRequested);
+}
+
+void Tray::setAgentModel(const Agent::Model *model)
+{
+    m_agentModel = model;
+}
+
+void Tray::setAgentAvailable(bool available)
+{
+    m_agentAvailable = available;
+}
+
+void Tray::rebuildAgentMenu()
+{
+    if (!m_agentMenu) {
+        return;
+    }
+    m_agentMenu->clear();
+
+    if (!m_agentModel) {
+        m_agentMenu->addAction(QStringLiteral("监控未启用"))->setEnabled(false);
+        return;
+    }
+
+    if (!m_agentAvailable) {
+        m_agentMenu->addAction(QStringLiteral("OpenCode 未连接"))->setEnabled(false);
+        m_agentMenu->addSeparator();
+    }
+
+    const QList<Agent::Session> sessions = m_agentModel->sessions();
+    int finished = 0;
+    for (const Agent::Session &session : sessions) {
+        if (session.status == Agent::Status::Idle) {
+            continue;
+        }
+        const bool active = session.status == Agent::Status::Running
+            || Agent::isBlocked(session.status);
+        if (!active) {
+            if (finished >= kMaxFinishedItems) {
+                continue;
+            }
+            ++finished;
+        }
+
+        QString title = elidedTitle(session.title);
+        // QAction 会把 & 当助记符，标题来自服务端，必须转义。
+        title.replace(QLatin1Char('&'), QStringLiteral("&&"));
+        QString text = QStringLiteral("%1  %2").arg(statusLabel(session.status), title);
+        if (session.status == Agent::Status::Running && !session.tool.isEmpty()) {
+            text += QStringLiteral(" · %1").arg(session.tool);
+        }
+
+        QAction *action = m_agentMenu->addAction(text);
+        action->setToolTip(session.directory);
+        const QString sessionID = session.id;
+        connect(action, &QAction::triggered, this, [this, sessionID]() {
+            emit openSessionRequested(sessionID);
+        });
+    }
+
+    if (m_agentMenu->actions().isEmpty()) {
+        m_agentMenu->addAction(QStringLiteral("暂无任务"))->setEnabled(false);
+    }
 }
 
 QString Tray::installIcon(const QString &iconPath) const
