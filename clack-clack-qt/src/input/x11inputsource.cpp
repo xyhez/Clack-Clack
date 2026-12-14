@@ -28,7 +28,7 @@ constexpr int kPollIntervalMs = 2;
 constexpr int kReconnectDelayMs = 2000;
 
 // 指针查询与大小写状态刷新的最小间隔。
-constexpr qint64 kPointerQueryIntervalMs = 8;
+constexpr qint64 kPointerQueryIntervalMs = 16;
 constexpr qint64 kCapsRefreshIntervalMs = 500;
 
 QString buttonCode(int detail)

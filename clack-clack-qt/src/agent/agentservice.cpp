@@ -12,7 +12,7 @@ namespace Agent {
 
 namespace {
 
-constexpr int kPollIntervalMs = 2000;
+constexpr int kPollIntervalMs = 5000;
 constexpr int kDiscoveryRetryMs = 5000;
 constexpr int kRequestTimeoutMs = 5000;
 constexpr int kMaxSseRetryMs = 10000;
@@ -38,6 +38,27 @@ const char *const kInterestingTypes[] = {
 qint64 nowMs()
 {
     return QDateTime::currentMSecsSinceEpoch();
+}
+
+// 先按原始字节做类型预过滤，避免为 reasoning/text delta 付 JSON 解析成本。
+bool isInterestingPayload(const QByteArray &payload)
+{
+    static const char *const tokens[] = {
+        "\"session.execution.",
+        "\"session.idle\"",
+        "\"session.tool.input.started\"",
+        "\"session.renamed\"",
+        "\"session.deleted\"",
+        "\"session.created\"",
+        "\"permission.",
+        "\"form.",
+    };
+    for (const char *token : tokens) {
+        if (payload.contains(token)) {
+            return true;
+        }
+    }
+    return false;
 }
 
 } // namespace
@@ -257,9 +278,17 @@ void Service::startSse()
             return;
         }
         m_sseParser.append(m_sseReply->readAll());
-        const QList<QJsonObject> events = m_sseParser.takeEvents();
+        const QList<QByteArray> payloads = m_sseParser.takePayloads();
         bool applied = false;
-        for (const QJsonObject &event : events) {
+        for (const QByteArray &payload : payloads) {
+            if (!isInterestingPayload(payload)) {
+                continue;
+            }
+            const QJsonDocument document = QJsonDocument::fromJson(payload);
+            if (!document.isObject()) {
+                continue;
+            }
+            const QJsonObject event = document.object();
             if (!isInteresting(event)) {
                 continue;
             }

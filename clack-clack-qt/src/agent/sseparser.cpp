@@ -29,6 +29,18 @@ void SseParser::append(const QByteArray &chunk)
 QList<QJsonObject> SseParser::takeEvents()
 {
     QList<QJsonObject> events;
+    for (const QByteArray &payload : takePayloads()) {
+        const QJsonDocument document = QJsonDocument::fromJson(payload);
+        if (document.isObject()) {
+            events.append(document.object());
+        }
+    }
+    return events;
+}
+
+QList<QByteArray> SseParser::takePayloads()
+{
+    QList<QByteArray> payloads;
 
     int separator = m_buffer.indexOf("\n\n");
     while (separator >= 0) {
@@ -52,16 +64,13 @@ QList<QJsonObject> SseParser::takeEvents()
         }
 
         if (!payload.isEmpty()) {
-            const QJsonDocument document = QJsonDocument::fromJson(payload);
-            if (document.isObject()) {
-                events.append(document.object());
-            }
+            payloads.append(payload);
         }
 
         separator = m_buffer.indexOf("\n\n");
     }
 
-    return events;
+    return payloads;
 }
 
 void SseParser::clear()

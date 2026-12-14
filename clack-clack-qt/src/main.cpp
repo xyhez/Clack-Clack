@@ -79,6 +79,16 @@ const QString kDebugPulseEnv = QStringLiteral("CLACK_DEBUG_PULSE");
 // 帧推送周期，与前端 60fps 帧时钟一致；与 Tauri 实现一样无条件推送。
 constexpr int kFrameIntervalMs = 16;
 
+// 允许用环境变量做帧率 A/B：默认 16ms，限制在 8–200ms。
+int resolveFrameIntervalMs()
+{
+    const int configured = qEnvironmentVariableIntValue("CLACK_FRAME_INTERVAL_MS");
+    if (configured <= 0) {
+        return kFrameIntervalMs;
+    }
+    return qBound(8, configured, 200);
+}
+
 QString envOrDefault(const char *name, const QString &fallback)
 {
     const QString value = qEnvironmentVariable(name);
@@ -302,15 +312,21 @@ int main(int argc, char **argv)
     });
 
     auto *frameTimer = new QTimer(&app);
-    frameTimer->setInterval(kFrameIntervalMs);
-    QObject::connect(frameTimer, &QTimer::timeout, &app, [input, &bridge, &settingsBridge]() {
-        const PetInputFrame frame = input->frame();
-        bridge.setFrame(frame);
-        bridge.commitFrame();
-        settingsBridge.setFrame(frame);
-        settingsBridge.pushPanelStatus(frame);
-        input->clearPulses();
-    });
+    const int frameIntervalMs = resolveFrameIntervalMs();
+    frameTimer->setInterval(frameIntervalMs);
+    qInfo().noquote() << "[frame] interval" << frameIntervalMs << "ms";
+    QObject::connect(frameTimer, &QTimer::timeout, &app,
+                     [input, &bridge, &settingsBridge, &settingsWindow]() {
+                         const PetInputFrame frame = input->frame();
+                         bridge.setFrame(frame);
+                         bridge.commitFrame();
+                         // 设置窗口隐藏时不推 60Hz 事件，避免白养一个渲染进程的 CPU。
+                         settingsBridge.setFrame(frame);
+                         if (settingsWindow.isVisible()) {
+                             settingsBridge.pushPanelStatus(frame);
+                         }
+                         input->clearPulses();
+                     });
     frameTimer->start();
 
     // 验收用：设置后启动两秒打开设置窗口。

@@ -26,6 +26,11 @@ public:
     QList<QJsonObject> takeEvents();
 
     /**
+     * @brief 取出当前已完整的原始帧负载，供调用方先做廉价的类型预过滤。
+     */
+    QList<QByteArray> takePayloads();
+
+    /**
      * @brief 丢弃缓冲，用于重连。
      */
     void clear();
