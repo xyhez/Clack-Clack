@@ -36,11 +36,11 @@ QString statusLabel(Agent::Status status)
 {
     switch (status) {
     case Agent::Status::WaitingPermission:
-        return QStringLiteral("⏸ 等待权限");
+        return QStringLiteral("▶ 等待权限");
     case Agent::Status::WaitingAnswer:
         return QStringLiteral("❓ 等待回答");
     case Agent::Status::Running:
-        return QStringLiteral("▶ 运行中");
+        return QStringLiteral("▮▮ 运行中");
     case Agent::Status::Succeeded:
         return QStringLiteral("✓ 已完成");
     case Agent::Status::Failed:
